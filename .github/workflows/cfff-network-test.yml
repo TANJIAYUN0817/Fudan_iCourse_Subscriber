@@ -1,3 +1,4 @@
+
 name: CFFF Network Test
 
 on:
@@ -12,23 +13,35 @@ jobs:
         run: |
           python - <<'PY'
           import socket
-          host = "console.cfff.fudan.edu.cn"
-          try:
-              print("DNS addresses:", socket.getaddrinfo(host, 80))
-          except Exception as e:
-              print("DNS FAILED:", type(e).__name__, str(e))
-              raise SystemExit(1)
+
+          hosts = [
+              "console.cfff.fudan.edu.cn",
+              "opentrek.cfff.fudan.edu.cn"
+          ]
+
+          for host in hosts:
+              print(f"\nTesting DNS: {host}")
+              try:
+                  results = socket.getaddrinfo(host, 80)
+                  print("DNS OK:", results)
+              except Exception as e:
+                  print("DNS FAILED:", repr(e))
           PY
 
-      - name: Test CFFF HTTP connection
+      - name: Test HTTP connection
         run: |
-          set +e
-          curl -sS -L \
-            --connect-timeout 10 \
-            --max-time 20 \
-            -o /dev/null \
-            -w "HTTP_STATUS=%{http_code}\nREMOTE_IP=%{remote_ip}\n" \
-            http://console.cfff.fudan.edu.cn/token/v1/models
-          result=$?
-          echo "CURL_EXIT_CODE=$result"
-          exit 0
+          for host in \
+            console.cfff.fudan.edu.cn \
+            opentrek.cfff.fudan.edu.cn
+          do
+            echo "Testing $host"
+
+            curl -sS -L \
+              --connect-timeout 10 \
+              --max-time 20 \
+              -o /dev/null \
+              -w "HTTP_STATUS=%{http_code}\nREMOTE_IP=%{remote_ip}\n" \
+              "http://$host/token/v1/models"
+
+            echo "CURL_EXIT_CODE=$?"
+          done
