@@ -1,0 +1,34 @@
+name: CFFF Network Test
+
+on:
+  workflow_dispatch:
+
+jobs:
+  test-cfff:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Test DNS resolution
+        run: |
+          python - <<'PY'
+          import socket
+          host = "console.cfff.fudan.edu.cn"
+          try:
+              print("DNS addresses:", socket.getaddrinfo(host, 80))
+          except Exception as e:
+              print("DNS FAILED:", type(e).__name__, str(e))
+              raise SystemExit(1)
+          PY
+
+      - name: Test CFFF HTTP connection
+        run: |
+          set +e
+          curl -sS -L \
+            --connect-timeout 10 \
+            --max-time 20 \
+            -o /dev/null \
+            -w "HTTP_STATUS=%{http_code}\nREMOTE_IP=%{remote_ip}\n" \
+            http://console.cfff.fudan.edu.cn/token/v1/models
+          result=$?
+          echo "CURL_EXIT_CODE=$result"
+          exit 0
